@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freedox (Free the Spider) - Stack DFS &amp; Backtracking</title>
+  <style>
+    :root {
+      --mint: #7ee8a8;
+      --navy: #192337;
+      --orange: #f56c12;
+      --cream: #fcf5e6;
+      --floor: #fcf0c6;
+      --wood: #91551c;
+      --wall: #733012;
+      --gold: #ffd426;
+      --green: #26b95f;
+      --red: #e64141;
+      --blue: #2d82d7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #5fd890 0%, #7ee8a8 50%, #9df0be 100%);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--navy);
+      padding: 16px;
+    }
+
+    .app-frame {
+      background: var(--mint);
+      border: 4px solid var(--navy);
+      border-radius: 22px;
+      padding: 18px 24px 22px;
+      box-shadow: 0 18px 45px rgba(25, 35, 55, 0.22);
+      max-width: 940px;
+      width: 100%;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      padding: 10px 18px;
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--navy);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.15s ease;
+      box-shadow: 0 3px 0 var(--navy);
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 var(--navy);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-mode.auto-on {
+      background: var(--gold);
+    }
+
+    .title-banner {
+      background: var(--orange);
+      color: #ffffff;
+      border: 4px solid var(--navy);
+      border-radius: 20px;
+      padding: 8px 46px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 0 rgba(25, 35, 55, 0.35);
+      box-shadow: 0 4px 0 var(--navy);
+      text-align: center;
+    }
+
+    .main-grid {
+      display: flex;
+      gap: 24px;
+      align-items: stretch;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .maze-wrapper {
+      position: relative;
+      background: var(--wood);
+      border: 4px solid var(--navy);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 8px 0 rgba(25, 35, 55, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 6px;
+      background: var(--floor);
+    }
+
+    .stack-panel {
+      width: 290px;
+      min-height: 508px;
+      background: var(--cream);
+      border: 4px solid var(--navy);
+      border-radius: 20px;
+      padding: 18px 16px 16px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 0 rgba(25, 35, 55, 0.18);
+    }
+
+    .stack-header {
+      background: var(--orange);
+      color: #ffffff;
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      margin-top: -34px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 0 var(--navy);
+    }
+
+    .status-pill {
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      background: var(--blue);
+      margin-bottom: 12px;
+      transition: background 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill.pop {
+      background: #d72d37;
+    }
+
+    .status-pill.solved {
+      background: #26af5a;
+    }
+
+    .stack-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 6px 4px;
+      min-height: 310px;
+      overflow-y: auto;
+    }
+
+    .stack-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .stack-item {
+      flex: 1;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      border: 2px solid #3c2819;
+      background: #d7a569;
+      color: #231914;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .stack-item.is-top {
+      background: var(--gold);
+      box-shadow: 0 2px 0 rgba(60, 40, 25, 0.35);
+    }
+
+    .top-badge {
+      width: 40px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #e14141;
+      letter-spacing: 0.4px;
+    }
+
+    .panel-controls {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #4a3a2c;
+    }
+
+    .speed-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--orange);
+      cursor: pointer;
+    }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-push {
+      background: var(--green);
+      color: #ffffff;
+    }
+
+    .btn-pop {
+      background: #e6414b;
+      color: #ffffff;
+    }
+
+    .metrics-strip {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #4b3d30;
+      padding: 4px 2px 0;
+    }
+
+    .solved-overlay {
+      position: absolute;
+      inset: 14px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .solved-overlay.visible {
+      display: flex;
+    }
+
+    .solved-card {
+      width: 90%;
+      background: rgba(25, 35, 55, 0.93);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 20px 18px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+    }
+
+    .solved-card h2 {
+      margin: 0 0 12px;
+      color: var(--mint);
+      font-size: 24px;
+      letter-spacing: 0.8px;
+    }
+
+    .solved-card p {
+      margin: 6px 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .solved-card .highlight {
+      color: var(--gold);
+    }
+
+    .solved-card .hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #cfd8e3;
+    }
+
+    .footer-hints {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      opacity: 0.88;
+    }
+
+    kbd {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <div class="top-bar">
+      <button id="btnReset" class="btn" type="button">RESET [R]</button>
+      <div class="title-banner">FREEDOX</div>
+      <button id="btnMode" class="btn btn-mode auto-on" type="button">AUTO: ON</button>
+    </div>
+
+    <div class="main-grid">
+      <div class="maze-wrapper">
+        <canvas id="mazeCanvas" width="480" height="480"></canvas>
+        <div id="solvedOverlay" class="solved-overlay">
+          <div class="solved-card">
+            <h2>SPIDER IS FREE!</h2>
+            <p id="summaryStats"></p>
+            <p id="summaryPath" class="highlight"></p>
+            <p class="hint">Press [R] or click RESET to play again</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="stack-panel">
+        <div class="stack-header">STACK</div>
+        <div id="statusPill" class="status-pill">PUSH A (0,0): Start</div>
+
+        <div id="stackList" class="stack-list" aria-live="polite"></div>
+
+        <div class="panel-controls">
+          <div class="metrics-strip">
+            <span id="movesMetric">Moves: 0</span>
+            <span id="deadEndsMetric">Dead Ends: 0</span>
+          </div>
+          <div class="speed-row">
+            <label for="speedRange">Speed</label>
+            <input id="speedRange" type="range" min="100" max="900" step="50" value="450" />
+            <span id="speedLabel">0.45s</span>
+          </div>
+          <div class="action-buttons">
+            <button id="btnPush" class="btn btn-push" type="button">PUSH</button>
+            <button id="btnPop" class="btn btn-pop" type="button">POP</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="footer-hints">
+      Controls: <kbd>Space</kbd> Step DFS &nbsp;|&nbsp; <kbd>P</kbd> Toggle Auto / Manual &nbsp;|&nbsp; <kbd>R</kbd> Reset Maze
+    </div>
+  </div>
+
+  <script>
+    const GRID_SIZE = 6;
+    const CELL_SIZE = 80;
+
+    // Cell states
+    const UNVISITED = 0;
+    const VISITED = 1;
+    const POPPED = 2;
+
+    // Wall bitmasks
+    const WALL_TOP = 1;
+    const WALL_RIGHT = 2;
+    const WALL_BOTTOM = 4;
+    const WALL_LEFT = 8;
+
+    const START_CELL = { r: 0, c: 0 }; // A (bottom-left)
+    const EXIT_CELL = { r: 5, c: 5 };  // B (top-right)
+
+    let walls = [];
+    let cellState = [];
+    let pathStack = [];
+
+    let isSolved = false;
+    let autoPlay = true;
+    let stepDelayMs = 450;
+    let stepAccumulator = 0;
+
+    let totalMoves = 0;
+    let deadEnds = 0;
+    let statusBanner = "PUSH A (0,0): Start";
+    let lastActionWasPop = false;
+
+    let spiderDrawX = 0;
+    let spiderDrawY = 0;
+    let animTime = 0;
+
+    const canvas = document.getElementById("mazeCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const btnReset = document.getElementById("btnReset");
+    const btnMode = document.getElementById("btnMode");
+    const btnPush = document.getElementById("btnPush");
+    const btnPop = document.getElementById("btnPop");
+    const statusPill = document.getElementById("statusPill");
+    const stackList = document.getElementById("stackList");
+    const movesMetric = document.getElementById("movesMetric");
+    const deadEndsMetric = document.getElementById("deadEndsMetric");
+    const speedRange = document.getElementById("speedRange");
+    const speedLabel = document.getElementById("speedLabel");
+    const solvedOverlay = document.getElementById("solvedOverlay");
+    const summaryStats = document.getElementById("summaryStats");
+    const summaryPath = document.getElementById("summaryPath");
+
+    function getCellCenter(r, c) {
+      return {
+        x: c * CELL_SIZE + CELL_SIZE / 2,
+        y: (GRID_SIZE - 1 - r) * CELL_SIZE + CELL_SIZE / 2
+      };
+    }
+
+    function addWall(r, c, dir) {
+      walls[r][c] |= dir;
+      if (dir === WALL_TOP && r + 1 < GRID_SIZE) walls[r + 1][c] |= WALL_BOTTOM;
+      if (dir === WALL_BOTTOM && r - 1 >= 0) walls[r - 1][c] |= WALL_TOP;
+      if (dir === WALL_RIGHT && c + 1 < GRID_SIZE) walls[r][c + 1] |= WALL_LEFT;
+      if (dir === WALL_LEFT && c - 1 >= 0) walls[r][c - 1] |= WALL_RIGHT;
+    }
+
+    function initMaze() {
+      walls = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+      cellState = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(UNVISITED));
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (r === 0) walls[r][c] |= WALL_BOTTOM;
+          if (r === GRID_SIZE - 1) walls[r][c] |= WALL_TOP;
+          if (c === 0) walls[r][c] |= WALL_LEFT;
+          if (c === GRID_SIZE - 1) walls[r][c] |= WALL_RIGHT;
+        }
+      }
+
+      // Internal walls matching main.c
+      addWall(0, 0, WALL_RIGHT);
+      addWall(1, 0, WALL_RIGHT);
+      addWall(1, 1, WALL_BOTTOM);
+      addWall(1, 2, WALL_BOTTOM);
+      addWall(1, 2, WALL_RIGHT);
+      addWall(2, 2, WALL_RIGHT);
+      addWall(2, 2, WALL_TOP);
+      addWall(2, 1, WALL_TOP);
+      addWall(3, 1, WALL_TOP);
+      addWall(3, 2, WALL_TOP);
+      addWall(3, 1, WALL_RIGHT);
+
+      addWall(0, 3, WALL_RIGHT);
+      addWall(1, 3, WALL_RIGHT);
+      addWall(2, 3, WALL_RIGHT);
+      addWall(1, 4, WALL_TOP);
+
+      addWall(4, 3, WALL_RIGHT);
+      addWall(5, 3, WALL_RIGHT);
+      addWall(4, 5, WALL_TOP);
+      addWall(3, 5, WALL_TOP);
+
+      pathStack = [{ ...START_CELL }];
+      cellState[START_CELL.r][START_CELL.c] = VISITED;
+
+      isSolved = false;
+      totalMoves = 0;
+      deadEnds = 0;
+      stepAccumulator = 0;
+      lastActionWasPop = false;
+      statusBanner = "PUSH A (0,0): Start";
+
+      const startPos = getCellCenter(START_CELL.r, START_CELL.c);
+      spiderDrawX = startPos.x;
+      spiderDrawY = startPos.y;
+
+      syncUI();
+    }
+
+    function stepDFS() {
+      if (isSolved || pathStack.length === 0) return;
+
+      const curr = pathStack[pathStack.length - 1];
+      if (curr.r === EXIT_CELL.r && curr.c === EXIT_CELL.c) {
+        isSolved = true;
+        lastActionWasPop = false;
+        statusBanner = "SUCCESS! Spider is Free!";
+        syncUI();
+        return;
+      }
+
+      // Up, Right, Down, Left
+      const dr = [1, 0, -1, 0];
+      const dc = [0, 1, 0, -1];
+      const wallMask = [WALL_TOP, WALL_RIGHT, WALL_BOTTOM, WALL_LEFT];
+
+      for (let i = 0; i < 4; i++) {
+        if ((walls[curr.r][curr.c] & wallMask[i]) === 0) {
+          const nr = curr.r + dr[i];
+          const nc = curr.c + dc[i];
+          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+            if (cellState[nr][nc] === UNVISITED) {
+              pathStack.push({ r: nr, c: nc });
+              cellState[nr][nc] = VISITED;
+              totalMoves++;
+              lastActionWasPop = false;
+              statusBanner = `PUSH (${nr},${nc}): moving`;
+
+              if (nr === EXIT_CELL.r && nc === EXIT_CELL.c) {
+                isSolved = true;
+                statusBanner = "SUCCESS! Spider is Free!";
+              }
+              syncUI();
+              return;
+            }
+          }
+        }
+      }
+
+      // Dead end -> POP
+      const popped = pathStack.pop();
+      cellState[popped.r][popped.c] = POPPED;
+      deadEnds++;
+      totalMoves++;
+      lastActionWasPop = true;
+      statusBanner = `POP (${popped.r},${popped.c}): dead end`;
+      syncUI();
+    }
+
+    function syncUI() {
+      btnMode.textContent = autoPlay ? "AUTO: ON" : "MANUAL STEP";
+      btnMode.classList.toggle("auto-on", autoPlay);
+
+      btnPush.disabled = autoPlay || isSolved;
+      btnPop.disabled = autoPlay || isSolved;
+
+      statusPill.textContent = statusBanner;
+      statusPill.classList.toggle("pop", !isSolved && lastActionWasPop);
+      statusPill.classList.toggle("solved", isSolved);
+
+      movesMetric.textContent = `Moves: ${totalMoves}`;
+      deadEndsMetric.textContent = `Dead Ends: ${deadEnds}`;
+
+      // Render stack items (column-reverse puts index 0 at bottom)
+      stackList.innerHTML = "";
+      pathStack.forEach((pt, idx) => {
+        const row = document.createElement("div");
+        row.className = "stack-row";
+
+        const box = document.createElement("div");
+        const isTop = idx === pathStack.length - 1;
+        box.className = "stack-item" + (isTop ? " is-top" : "");
+        box.textContent = idx === 0 ? `A (${pt.r},${pt.c})` : `(${pt.r},${pt.c})`;
+
+        const badge = document.createElement("div");
+        badge.className = "top-badge";
+        badge.textContent = isTop ? "TOP" : "";
+
+        row.appendChild(box);
+        row.appendChild(badge);
+        stackList.appendChild(row);
+      });
+
+      if (isSolved) {
+        summaryStats.textContent = `Total Moves: ${totalMoves}   |   Dead Ends Popped: ${deadEnds}`;
+        summaryPath.textContent = `Final Path Length (Stack Size): ${pathStack.length} cells`;
+        solvedOverlay.classList.add("visible");
+      } else {
+        solvedOverlay.classList.remove("visible");
+      }
+    }
+
+    function drawSpider(x, y, wiggle) {
+      ctx.save();
+      ctx.strokeStyle = "#191c2d";
+      ctx.fillStyle = "#191c2d";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+
+      // 8 legs (matching main.c layout + subtle leg animation)
+      for (const side of [-1, 1]) {
+        for (let i = -1; i <= 1; i++) {
+          const swing = Math.sin(wiggle * 10 + i * 1.4 + side) * 2.2;
+          const startX = x + side * 10;
+          const startY = y + i * 5;
+          const midX = x + side * 22;
+          const midY = y + i * 10 - 6 + swing;
+          const endX = x + side * 26;
+          const endY = y + i * 12 + 4 - swing;
+
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(midX, midY);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+        }
+      }
+
+      // Body & head
+      ctx.beginPath();
+      ctx.arc(x, y + 2, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x, y - 10, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x - 3, y - 11, 2.5, 0, Math.PI * 2);
+      ctx.arc(x + 3, y - 11, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.arc(x - 3, y - 11, 1.2, 0, Math.PI * 2);
+      ctx.arc(x + 3, y - 11, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawMaze() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Floor
+      ctx.fillStyle = "#fcf0c6";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid & Popped cells
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cx = c * CELL_SIZE;
+          const cy = (GRID_SIZE - 1 - r) * CELL_SIZE;
+
+          ctx.strokeStyle = "#e6d7aa";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx, cy, CELL_SIZE, CELL_SIZE);
+
+          if (cellState[r][c] === POPPED) {
+            ctx.fillStyle = "#fac3c8";
+            ctx.fillRect(cx + 6, cy + 6, CELL_SIZE - 12, CELL_SIZE - 12);
+
+            const center = getCellCenter(r, c);
+            ctx.strokeStyle = "#eb4040";
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(center.x - 14, center.y - 18);
+            ctx.lineTo(center.x + 14, center.y + 8);
+            ctx.moveTo(center.x + 14, center.y - 18);
+            ctx.lineTo(center.x - 14, center.y + 8);
+            ctx.stroke();
+
+            ctx.fillStyle = "#d73232";
+            ctx.font = "bold 11px Segoe UI, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("POPPED", cx + CELL_SIZE / 2, cy + CELL_SIZE - 10);
+          }
+        }
+      }
+
+      // Current stack path
+      if (pathStack.length > 1) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (isSolved) {
+          ctx.strokeStyle = "#28b95f";
+          ctx.lineWidth = 6;
+          ctx.setLineDash([]);
+        } else {
+          ctx.strokeStyle = "#f57319";
+          ctx.lineWidth = 5;
+          ctx.setLineDash([8, 8]);
+        }
+
+        ctx.beginPath();
+        pathStack.forEach((pt, idx) => {
+          const p = getCellCenter(pt.r, pt.c);
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Maze walls
+      ctx.save();
+      ctx.strokeStyle = "#733012";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const x1 = c * CELL_SIZE;
+          const y1 = (GRID_SIZE - 1 - r) * CELL_SIZE;
+          const x2 = x1 + CELL_SIZE;
+          const y2 = y1 + CELL_SIZE;
+
+          ctx.beginPath();
+          if (walls[r][c] & WALL_TOP) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y1);
+          }
+          if (walls[r][c] & WALL_BOTTOM) {
+            ctx.moveTo(x1, y2);
+            ctx.lineTo(x2, y2);
+          }
+          if (walls[r][c] & WALL_LEFT) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1, y2);
+          }
+          if (walls[r][c] & WALL_RIGHT) {
+            ctx.moveTo(x2, y1);
+            ctx.lineTo(x2, y2);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Start Marker A
+      const posA = getCellCenter(START_CELL.r, START_CELL.c);
+      ctx.fillStyle = "#e64141";
+      ctx.strokeStyle = "#192337";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(posA.x, posA.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("A", posA.x, posA.y + 1);
+
+      // Exit Marker B
+      const posB = getCellCenter(EXIT_CELL.r, EXIT_CELL.c);
+      ctx.fillStyle = "#26b95f";
+      ctx.strokeStyle = "#192337";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(posB.x, posB.y, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("B", posB.x, posB.y + 1);
+
+      // Animated Spider
+      drawSpider(spiderDrawX, spiderDrawY, animTime);
+    }
+
+    let lastFrameTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+      lastFrameTime = now;
+      animTime += dt;
+
+      if (autoPlay && !isSolved) {
+        stepAccumulator += dt * 1000;
+        if (stepAccumulator >= stepDelayMs) {
+          stepAccumulator = 0;
+          stepDFS();
+        }
+      }
+
+      if (pathStack.length > 0) {
+        const top = pathStack[pathStack.length - 1];
+        const target = getCellCenter(top.r, top.c);
+        const factor = Math.min(1, 12 * dt);
+        spiderDrawX += (target.x - spiderDrawX) * factor;
+        spiderDrawY += (target.y - spiderDrawY) * factor;
+      }
+
+      drawMaze();
+      requestAnimationFrame(loop);
+    }
+
+    // Event bindings
+    btnReset.addEventListener("click", initMaze);
+    btnMode.addEventListener("click", () => {
+      autoPlay = !autoPlay;
+      stepAccumulator = 0;
+      syncUI();
+    });
+    btnPush.addEventListener("click", () => {
+      if (!autoPlay && !isSolved) stepDFS();
+    });
+    btnPop.addEventListener("click", () => {
+      if (!autoPlay && !isSolved) stepDFS();
+    });
+    speedRange.addEventListener("input", () => {
+      stepDelayMs = Number(speedRange.value);
+      speedLabel.textContent = `${(stepDelayMs / 1000).toFixed(2)}s`;
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "r" || e.key === "R") {
+        initMaze();
+      } else if (e.key === "p" || e.key === "P") {
+        autoPlay = !autoPlay;
+        stepAccumulator = 0;
+        syncUI();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        if (!isSolved) stepDFS();
+      }
+    });
+
+    initMaze();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
